@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Direction: the real Jarvis look. One dark world: ink background, cyan energy, course colours as the only other hues.
+   Layout: slim sidebar + one working view at a time, a chat dock bottom right, and a tour that drives both. */
+:root{
+  --bg:#05050a; --surface:rgba(255,255,255,.045); --surface2:rgba(255,255,255,.08); --line:rgba(255,255,255,.1);
+  --text:#eef2fb; --muted:#9aa4bd; --faint:#6b7590;
+  --cyan:#35e0ff; --blue:#2f8dff; --violet:#8b6cff; --lime:#b8ff6a; --amber:#ffc15a; --red:#ff3b4a;
+  --display:"Instrument Serif",Georgia,serif; --body:"Manrope",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;line-height:1.55;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(900px 500px at 78% -10%,rgba(47,141,255,.16),transparent 60%),radial-gradient(700px 500px at 0% 100%,rgba(139,108,255,.12),transparent 60%);pointer-events:none}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:8px}
+.app{position:relative;display:grid;grid-template-columns:220px 1fr;height:100%}
+.demo-bar{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:12px;justify-content:center;padding:7px 16px;background:rgba(53,224,255,.1);border-bottom:1px solid rgba(53,224,255,.25);font-size:12.5px;color:#bff3ff;backdrop-filter:blur(8px)}
+.demo-bar b{font-weight:700}
+.tour-btn{background:var(--cyan);color:#021018;font-weight:700;border-radius:999px;padding:5px 14px;font-size:12.5px}
+.tour-btn:hover{filter:brightness(1.1)}
+aside{padding:56px 14px 20px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px;background:rgba(5,5,10,.6);position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 10px 18px;font-family:var(--display);font-style:italic;font-size:26px}
+nav{display:flex;flex-direction:column;gap:3px}
+nav a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:500;transition:background .15s,color .15s}
+nav a:hover{background:var(--surface);color:var(--text)}
+nav a.on{background:var(--surface2);color:var(--text);box-shadow:inset 3px 0 0 var(--cyan)}
+nav svg{width:18px;height:18px;flex:none}
+.who{margin-top:auto;padding:12px;border:1px solid var(--line);border-radius:14px;font-size:12.5px;color:var(--muted)}
+.who b{display:block;color:var(--text);font-size:13.5px}
+main{position:relative;overflow-y:auto;padding:64px clamp(16px,4vw,48px) 120px;scroll-behavior:smooth}
+.view{display:none;max-width:1040px;margin:0 auto;animation:in .35s ease both}
+.view.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(2.4rem,5.5vw,4rem);line-height:.98;letter-spacing:-.01em}
+h1 em{font-style:italic;background:linear-gradient(100deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin-top:12px;color:var(--muted);max-width:56ch}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px}
+.grid2{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:center}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:600;background:var(--surface2);color:var(--muted)}
+.chip.amber{background:rgba(255,193,90,.14);color:var(--amber)}
+.chip.cyan{background:rgba(53,224,255,.14);color:var(--cyan)}
+.chip.lime{background:rgba(184,255,106,.13);color:var(--lime)}
+.chip.red{background:rgba(255,59,74,.14);color:#ff7d88}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 15px;font-size:13px;font-weight:600;transition:background .15s}
+.btn:hover{background:var(--surface2)}
+.btn.pri{background:var(--cyan);border-color:transparent;color:#021018}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+/* today */
+.focus{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.focus li{list-style:none;display:flex;gap:12px;align-items:center;padding:13px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.focus li strong{display:block;font-size:14.5px}
+.focus li span.s{font-size:12.5px;color:var(--muted)}
+.dial-wrap{max-width:430px;margin:0 auto;width:100%}
+.dialtime{text-align:center;margin-top:8px}
+.dialtime b{font-family:var(--display);font-size:clamp(2.2rem,6vw,3.1rem);font-weight:400;line-height:1}
+.dialtime div{font-size:13px;color:var(--muted);margin-top:4px}
+.sweep{transform-origin:215px 215px;animation:spin 16s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.beat{transform-origin:215px 215px;animation:beat 3.2s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(.9);opacity:.9}50%{transform:scale(1.3);opacity:.12}}
+.arcs path{cursor:pointer;transition:opacity .2s,stroke-width .2s}
+/* prereads */
+.day{margin-top:28px}
+.day h2{display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:12px}
+.day h2::after{content:"";height:1px;flex:1;background:var(--line)}
+.pr{position:relative;overflow:hidden;margin-bottom:12px;padding:16px 18px 16px 22px}
+.pr::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--c)}
+.pr h3{font-family:var(--display);font-weight:400;font-size:1.45rem;line-height:1.15;margin:6px 0}
+.pr p.g{color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pr.open p.g{display:block;-webkit-line-clamp:unset}
+.brief{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);gap:12px;flex-direction:column}
+.pr.open .brief{display:flex}
+.brief .ideas{display:grid;gap:8px}
+.brief .idea{display:flex;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13.5px}
+.brief .idea i{font-style:normal;flex:none;width:22px;height:22px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-size:11.5px;font-weight:700}
+.box{padding:12px 14px;border-radius:14px;font-size:13.5px}
+.box.cy{background:rgba(53,224,255,.07);border:1px solid rgba(53,224,255,.25)}
+.box.vi{background:rgba(139,108,255,.08);border:1px solid rgba(139,108,255,.28)}
+/* study */
+.courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:24px}
+.course{cursor:pointer;position:relative;overflow:hidden;transition:transform .15s,background .15s;text-align:left;width:100%}
+.course:hover{transform:translateY(-3px);background:var(--surface2)}
+.course::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
+.course h3{font-family:var(--display);font-weight:400;font-size:1.5rem;margin:8px 0 4px}
+.course .m{font-size:12.5px;color:var(--muted)}
+.guide{margin-top:24px;display:none}
+.guide.on{display:block}
+.bars{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+.bar{display:grid;grid-template-columns:130px 1fr 44px;gap:10px;align-items:center;font-size:13px}
+.bar div.t{height:12px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar div.t i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;transition:width 1s cubic-bezier(.22,1,.36,1)}
+.flow{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-top:12px}
+.flow div{flex:1;min-width:120px;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13px;position:relative}
+.flow div b{display:block;color:var(--cyan);font-size:12px;margin-bottom:2px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:10px}
+.facts div{padding:9px 12px;border-radius:12px;border:1px solid rgba(184,255,106,.2);background:rgba(184,255,106,.05);font-size:13px}
+/* drill */
+.drill{max-width:640px;margin:26px auto 0}
+.deck-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.prog{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;flex:1;margin:0 14px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--lime));width:0;transition:width .4s}
+.flip{perspective:1200px;height:260px;cursor:pointer}
+.flip-in{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.22,1,.36,1);transform-style:preserve-3d}
+.flip.on .flip-in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:26px;padding:26px 28px;display:flex;flex-direction:column;border:1px solid var(--line)}
+.face.f{background:linear-gradient(150deg,rgba(53,224,255,.12),rgba(10,10,18,.94) 60%);border-color:rgba(53,224,255,.3)}
+.face.b{background:linear-gradient(150deg,rgba(184,255,106,.12),rgba(10,10,18,.94) 55%);border-color:rgba(184,255,106,.32);transform:rotateY(180deg)}
+.face .q{font-family:var(--display);font-size:1.7rem;line-height:1.2;margin:auto 0}
+.face .a{margin:auto 0;font-size:15.5px}
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:16px;transition:opacity .3s,transform .3s}
+.grades.off{opacity:0;transform:translateY(10px);pointer-events:none}
+.grades button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:16px;border:1px solid var(--h);background:color-mix(in srgb,var(--h) 12%,transparent);color:var(--h);font-weight:700;font-size:14px;transition:transform .15s}
+.grades button:hover{transform:translateY(-2px)}
+.grades button span{font-weight:500;font-size:11.5px;opacity:.9}
+.ask{text-align:center;color:var(--muted);font-size:13.5px;margin-top:16px}
+.done{text-align:center;padding:40px 10px}
+.done .big{font-family:var(--display);font-size:2.6rem}
+/* diary */
+.diary-in{display:flex;gap:10px;margin-top:22px}
+.diary-in input{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px 16px;color:var(--text);font:inherit}
+.diary-in input::placeholder{color:var(--faint)}
+.pages{margin-top:24px;display:grid;gap:22px}
+.page{padding:0 0 4px 0;border-bottom:1px solid var(--line)}
+.page h2{font-family:var(--display);font-weight:400;font-style:italic;font-size:2rem;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.page h2 small{font-family:var(--body);font-style:normal;font-size:13px;color:var(--muted)}
+.entry{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--line);animation:in .4s both}
+.entry .t{width:64px;font-size:12.5px;color:var(--muted);flex:none}
+.entry .x{flex:1}
+.entry .x small{display:block;color:var(--faint);font-size:12px}
+.tick{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--faint);flex:none}
+/* chat */
+.fab{position:fixed;right:22px;bottom:22px;z-index:20;width:58px;height:58px;border-radius:50%;background:rgba(5,8,15,.9);border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:transform .15s}
+.fab:hover{transform:scale(1.06)}
+.chat{position:fixed;right:22px;bottom:22px;z-index:25;width:min(410px,calc(100vw - 24px));height:min(620px,calc(100dvh - 90px));display:none;flex-direction:column;border-radius:26px;border:1px solid rgba(255,255,255,.14);background:rgba(7,7,15,.94);box-shadow:0 24px 70px rgba(0,0,0,.65);overflow:hidden;backdrop-filter:blur(18px)}
+.chat.on{display:flex;animation:in .3s both}
+.ch{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ch .n{font-family:var(--display);font-style:italic;font-size:22px;line-height:1}
+.ch .st{font-size:11px;color:var(--faint)}
+.ch .x{margin-left:auto;width:30px;height:30px;border-radius:50%;color:var(--muted)}
+.ch .x:hover{background:var(--surface2)}
+.cbody{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.field{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.field .halo{position:absolute;left:50%;top:46%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(closest-side,rgba(53,224,255,.36),rgba(47,141,255,.2) 38%,rgba(47,141,255,.05) 62%,transparent 74%);animation:halo 3.4s ease-in-out infinite}
+.field.live .halo{animation-duration:1.5s}
+@keyframes halo{0%,100%{transform:scale(.85);opacity:.5}50%{transform:scale(1.2);opacity:1}}
+.field .rx{position:absolute;left:50%;top:46%;width:300px;height:300px;margin:-150px 0 0 -150px;opacity:.5}
+.field .rx::before,.field .rx::after{content:"";position:absolute;inset:-6%;border-radius:50%;border:2px solid rgba(53,224,255,.55);box-shadow:0 0 30px rgba(47,141,255,.6),inset 0 0 30px rgba(47,141,255,.3);animation:ring 5.4s ease-out infinite}
+.field .rx::after{animation-delay:-2.7s}
+@keyframes ring{0%{transform:scale(.95);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+.field .fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,16,.22),rgba(5,8,16,.45))}
+.msgs{position:relative;z-index:2;flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.m{max-width:88%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.5;text-shadow:0 1px 2px rgba(0,0,0,.7);white-space:pre-wrap}
+.m.u{align-self:flex-end;background:linear-gradient(135deg,rgba(47,141,255,.5),rgba(139,108,255,.45));border-bottom-right-radius:6px}
+.m.j{align-self:flex-start;background:rgba(14,16,28,.82);border:1px solid var(--line);border-bottom-left-radius:6px}
+.sugg{position:relative;z-index:2;display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 8px}
+.sugg button{border:1px solid var(--line);background:rgba(14,16,28,.8);border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--muted)}
+.sugg button:hover{color:var(--text);background:var(--surface2)}
+.cin{position:relative;z-index:2;display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:rgba(7,7,15,.9)}
+.cin input{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:10px 16px;color:var(--text);font:inherit}
+.cin button{width:40px;height:40px;border-radius:50%;background:var(--cyan);color:#021018;display:grid;place-items:center;flex:none}
+/* tour */
+.tour{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;display:none;align-items:center;gap:14px;max-width:min(640px,calc(100vw - 24px));padding:12px 16px 12px 20px;border-radius:20px;background:rgba(8,10,20,.94);border:1px solid rgba(53,224,255,.4);box-shadow:0 18px 60px rgba(0,0,0,.6);backdrop-filter:blur(14px)}
+.tour.on{display:flex;animation:in .3s both}
+.tour .step{font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--cyan);text-transform:uppercase}
+.tour p{font-size:14px}
+.tour .tb{margin-left:auto;display:flex;gap:6px;flex:none}
+.tour .tb button{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;background:var(--surface)}
+.tprog{position:absolute;left:18px;right:18px;bottom:0;height:2px;background:transparent}
+.tprog i{display:block;height:100%;width:0;background:var(--cyan);border-radius:2px}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  aside{position:fixed;bottom:0;left:0;right:0;top:auto;z-index:15;flex-direction:row;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:rgba(5,5,10,.95)}
+  .brand,.who{display:none}
+  nav{flex-direction:row;flex:1;justify-content:space-around}
+  nav a{flex-direction:column;gap:2px;font-size:10.5px;padding:6px 8px}
+  .grid2{grid-template-columns:1fr}
+  main{padding-bottom:140px}
+  .fab{bottom:84px}
+  .chat{bottom:10px;right:12px;height:min(620px,calc(100dvh - 70px))}
+  .tour{bottom:84px}
+  .bar{grid-template-columns:90px 1fr 40px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="demo-bar"><span><b>Demo</b> with sample data. Nothing here is real and there is no sign-in.</span><button class="tour-btn" id="tourStart" type="button">Watch the 60-second tour</button></div>
+
+<div class="app">
+<aside>
+  <div class="brand" aria-label="Jarvis"><svg width="30" height="30" viewBox="0 0 120 120" id="logo"></svg>Jarvis</div>
+  <nav id="nav">
+    <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</a>
+    <a href="#prereads" data-v="prereads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6"/></svg>Pre-reads</a>
+    <a href="#study" data-v="study"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11.5V16c0 1.5 2.5 3 5 3s5-1.500 5-3v-4.500"/></svg>Study guides</a>
+    <a href="#drill" data-v="drill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg>Drill</a>
+    <a href="#diary" data-v="diary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M9 9h6M9 13h4"/></svg>Diary</a>
+  </nav>
+  <div class="who"><b>Alex Sample</b>Term 2 · Batch 27</div>
+</aside>
+
+<main id="main">
+<!-- TODAY -->
+<section class="view" id="v-today">
+  <div class="grid2">
+    <div>
+      <div class="eyebrow">Wednesday, 4 November</div>
+      <h1 style="margin-top:10px">Good afternoon, <em>Alex.</em></h1>
+      <p class="lead">Two classes behind you, two ahead. Economics starts at 2:00 pm and its pre-read is already summarised.</p>
+      <ul class="focus">
+        <li><span class="dot" style="background:var(--red)"></span><div><strong>SQL assignment 3</strong><span class="s">Due today, 11:59 pm · 18% of the grade</span></div><span class="chip red" style="margin-left:auto">Due today</span></li>
+        <li><span class="dot" style="background:var(--amber)"></span><div><strong>Read: Trade and tariffs (Economics)</strong><span class="s">Before 2:00 pm · 12 min</span></div><span class="chip amber" style="margin-left:auto">Next class</span></li>
+        <li><span class="dot" style="background:var(--lime)"></span><div><strong>14 flashcards are due</strong><span class="s">About 6 minutes in the Drill</span></div><a class="chip lime" style="margin-left:auto;text-decoration:none" href="#drill">Start</a></li>
+      </ul>
+    </div>
+    <div class="dial-wrap">
+      <svg id="dial" viewBox="0 0 430 430" width="100%" role="img" aria-label="Today's schedule as a dial"></svg>
+      <div class="dialtime"><b>1:20pm</b><div id="dialcap">Next: Economics at 2:00 pm · in 40m</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PREREADS -->
+<section class="view" id="v-prereads">
+  <h1><em>Pre</em>-reads.</h1>
+  <p class="lead">What to read before each class, by day. Each has a short gist; open the briefing for the ideas, numbers and what to be ready to discuss.</p>
+  <div id="prlist"></div>
+</section>
+
+<!-- STUDY -->
+<section class="view" id="v-study">
+  <h1>Study <em>guides.</em></h1>
+  <p class="lead">One guide per subject, built from your class notes, your professors' documents and the pre-reads. It rewrites itself when anything new arrives.</p>
+  <div class="courses" id="courses"></div>
+  <div class="guide card" id="guide"></div>
+</section>
+
+<!-- DRILL -->
+<section class="view" id="v-drill">
+  <h1>The <em>Drill.</em></h1>
+  <p class="lead">Flip the card, say how well you remembered it, and Jarvis schedules it to come back at the right moment.</p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<!-- DIARY -->
+<section class="view" id="v-diary">
+  <h1><em>Diary</em> &amp; reminders.</h1>
+  <p class="lead">Write or say what to remember. It is split into separate entries, filed under its subject, and you are notified at the time.</p>
+  <form class="diary-in" id="dform"><input id="dtext" placeholder="Try: remind me to finish the SQL assignment tomorrow 5pm and read the growth pre-read Friday" aria-label="Write a reminder"><button class="btn pri" type="submit">Add</button></form>
+  <div class="pages" id="pages"></div>
+</section>
+</main>
+</div>
+
+<button class="fab" id="fab" type="button" aria-label="Open Jarvis"><svg width="38" height="38" viewBox="0 0 120 120" id="fablogo"></svg></button>
+
+<section class="chat" id="chat" role="dialog" aria-label="Jarvis chat">
+  <div class="ch"><svg width="34" height="34" viewBox="0 0 120 120" id="chlogo"></svg><div><div class="n">Jarvis</div><div class="st" id="cst">At your service</div></div><button class="x" id="cx" type="button" aria-label="Close chat">&#10005;</button></div>
+  <div class="cbody">
+    <div class="field" id="field" aria-hidden="true"><span class="halo"></span><div class="rx"><svg viewBox="0 0 120 120" width="100%" height="100%" id="rxsvg"></svg></div><span class="fade"></span></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="sugg" id="sugg"></div>
+  </div>
+  <form class="cin" id="cform"><input id="cinput" placeholder="Ask about your day…" aria-label="Message Jarvis" autocomplete="off"><button type="submit" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+</section>
+
+<div class="tour" id="tour" role="status"><div><div class="step" id="tstep"></div><p id="tcap"></p></div><div class="tb"><button id="tprev" type="button">Back</button><button id="tpause" type="button">Pause</button><button id="tnext" type="button">Next</button><button id="tstop" type="button">Exit</button></div><div class="tprog"><i id="tbar"></i></div></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const hsl=(h,s,l)=>`hsl(${h} ${s}% ${l}%)`;
+
+/* ---------- the arc reactor mark ---------- */
+function reactor(svg,accent){
+  let seg='';
+  for(let i=0;i<10;i++){const a=i*36-90;const r1=22,r2=40;const a0=(a-11)*Math.PI/180,a1=(a+11)*Math.PI/180;
+    const p=(r,t)=>[60+r*Math.cos(t),60+r*Math.sin(t)].map(n=>n.toFixed(2)).join(' ');
+    seg+=`<path d="M ${p(r1,a0)} L ${p(r2,a0)} A ${r2} ${r2} 0 0 1 ${p(r2,a1)} L ${p(r1,a1)} A ${r1} ${r1} 0 0 0 ${p(r1,a0)} Z" fill="${i%2?'#bfe3ff':'#2a72e8'}" stroke="#05143a" stroke-width="1"/>`}
+  svg.innerHTML=`<circle cx="60" cy="60" r="56" fill="#07102a" stroke="${accent||'#ff3b4a'}" stroke-width="3"/><circle cx="60" cy="60" r="50" fill="none" stroke="#35a0ff" stroke-width="2.5"/>${seg}<circle cx="60" cy="60" r="19" fill="#0a1a3d" stroke="#6bb6ff" stroke-width="2"/><path d="M45 50h30L60 76z" fill="none" stroke="#cfe8ff" stroke-width="3" stroke-linejoin="round"/><path d="M51 53h18L60 69z" fill="#35e0ff"/>`;
+}
+['logo','fablogo','chlogo'].forEach(id=>reactor($('#'+id)));
+reactor($('#rxsvg'),'#2f8dff');
+
+/* ---------- sample data ---------- */
+const COURSES={sql:{n:'SQL',h:200},growth:{n:'Growth',h:150},econ:{n:'Economics',h:35},ai:{n:'AI',h:265},ops:{n:'Operations',h:330}};
+const CLASSES=[
+  {c:'sql',t:'SQL-4',a:9.5,b:11},{c:'growth',t:'Growth-3',a:11.5,b:13},{c:'econ',t:'Economics-2',a:14,b:15.5},{c:'ai',t:'AI-5',a:16.5,b:18}
+];
+const NOW=13+20/60;
+const PREREADS=[
+  {day:'Today',c:'econ',cls:'2:00 pm',title:'Trade, tariffs and who really pays',min:12,words:2100,gist:'An argument that tariffs behave like a tax paid mostly by the importing country. The number to remember is who carries the cost once prices adjust.',ideas:[['Tariffs are a tax on the home buyer','Import duties raise the local price, so most of the cost lands on consumers and firms that use the imported part.'],['Comparative advantage still holds','A country gains by making what it makes relatively cheaply, even if it could make everything.'],['Retaliation is the usual outcome','Partners answer with their own duties, shrinking both export markets.']],why:'Tomorrow\'s case asks whether India should protect its phone assembly. Walk in with the cost-per-unit comparison.'},
+  {day:'Today',c:'ai',cls:'4:30 pm',title:'Evaluating AI agents: test cases that catch real failures',min:9,words:1500,gist:'How to write an evaluation table for an agent: the input, the expected behaviour, and a hard or soft check. Hard checks are exact; soft checks are judged.',ideas:[['Three parts of a test case','Input, expected outcome, and how to check it.'],['Hard versus soft assertions','Use exact matches for facts and a rubric for tone or reasoning.'],['Scale the set slowly','Start with ten cases that cover the failure you fear most.']],why:'You will build the harness in class, so read the table format first.'},
+  {day:'Tomorrow',c:'growth',cls:'11:30 am',title:'Funnels, cohorts and the one metric that matters',min:14,words:2500,gist:'Why growth teams track cohorts instead of totals, and how a single north-star metric keeps experiments honest.',ideas:[['Cohorts beat averages','A rising total can hide a leaking funnel; cohorts show whether new users stick.'],['Pick one north-star','Choose the number that moves when customers get value, then test against it.'],['Experiments need a stop rule','Decide the sample size before you look at results.']],why:'The class opens with a funnel teardown of a food-delivery app.'},
+  {day:'Tomorrow',c:'sql',cls:'9:30 am',title:'Window functions in plain language',min:8,words:1300,gist:'ROW_NUMBER, RANK and running totals explained with a small sales table.',ideas:[['OVER defines the window','PARTITION BY splits the rows, ORDER BY sets the sequence inside each split.'],['Rank versus row number','RANK repeats on ties; ROW_NUMBER never does.'],['Running totals','SUM() OVER (ORDER BY date) adds as it goes.']],why:'Assignment 4 uses a running total, so this is worth ten minutes.'}
+];
+const GUIDES={
+  sql:{notes:8,docs:6,topics:[['Joins',92],['Aggregates',88],['Subqueries',64],['Window functions',41]],flow:[['SELECT','choose columns'],['FROM + JOIN','pick and combine tables'],['WHERE','filter rows'],['GROUP BY','collapse to groups'],['HAVING','filter groups']],facts:['INNER JOIN keeps only matching rows','COUNT(*) counts rows, COUNT(col) skips NULLs','WHERE runs before GROUP BY, HAVING after'],brief:'In ten years you will not remember syntax. You will remember that every question is: which rows, grouped how, measured by what.'},
+  growth:{notes:7,docs:7,topics:[['Funnels',85],['Cohorts',70],['North-star metric',66],['Experiments',48]],flow:[['Acquire','people arrive'],['Activate','first value'],['Retain','they come back'],['Refer','they bring others']],facts:['A cohort groups users by sign-up week','Retention curves should flatten, not hit zero','Decide sample size before the test starts'],brief:'Growth is a loop, not a funnel. The teams that win measure the part that repeats.'},
+  econ:{notes:5,docs:3,topics:[['Comparative advantage',78],['Tariffs',60],['Minimum wage',52],['Labour law in India',35]],flow:[['Specialise','make what you are best at'],['Trade','swap with partners'],['Gain','both sides end up with more']],facts:['A tariff is a tax on the importing country\'s buyers','Wages follow productivity over time','Supply chains split one product across many countries'],brief:'Economics is the habit of asking what the next best use was. It will make your business decisions cleaner for the rest of your career.'},
+  ai:{notes:20,docs:13,topics:[['Agents',74],['Evaluations',58],['Retries and failure',50],['MCP',44]],flow:[['Plan','pick the next step'],['Call a tool','act on the world'],['Check','compare with the goal'],['Retry or finish','loop with limits']],facts:['Hard assertions are exact, soft ones are judged','Give an agent a retry budget','Log every tool call for later review'],brief:'Agents are only as good as their test set. Teams that write evals early ship faster and break less.'},
+  ops:{notes:5,docs:4,topics:[['Inventory',68],['Lead time',55],['Bullwhip effect',40]],flow:[['Forecast','guess demand'],['Order','place supply'],['Hold','keep safety stock'],['Deliver','meet the customer']],facts:['Safety stock covers demand and lead-time variation','Small demand swings grow upstream: the bullwhip effect','Lead time is part of the cost of inventory'],brief:'Operations is the art of being slightly early, cheaply. Everything else is detail.'}
+};
+const CARDS=[
+  ['What does a tariff do to the price a local buyer pays?','It adds a tax, so the local price usually rises and the buyer pays most of it.'],
+  ['In SQL, which runs first: WHERE or HAVING?','WHERE filters rows before grouping. HAVING filters the groups after.'],
+  ['What is a cohort?','A group of users who started in the same period, followed over time.'],
+  ['Name the two parts of an agent test case besides the input.','The expected outcome, and how to check it (a hard or soft assertion).'],
+  ['What is the bullwhip effect?','Small changes in customer demand grow into big swings further up the supply chain.']
+];
+const GRADES=[['Forgot it','again in 10 min',355],['Barely','again tomorrow',35],['Remembered','again in 3 days',150],['Too easy','again in 8 days',195]];
+const DIARY=[
+  {d:'Today',s:'Wednesday 4 November',items:[{t:'11:59 pm',x:'Submit SQL assignment 3',c:'sql'}]},
+  {d:'Tomorrow',s:'Thursday 5 November',items:[{t:'9:00 am',x:'Skim the window functions pre-read',c:'sql'},{t:'7:30 pm',x:'Call mentor about the founder case',c:null}]},
+  {d:'Notes',s:'no date',items:[{t:'',x:'Ask Economics prof about the India tariff data',c:'econ'}]}
+];
+
+/* ---------- views, hash routing ---------- */
+const VIEWS=['today','prereads','study','drill','diary'];
+function show(v){
+  if(!VIEWS.includes(v)) v='today';
+  $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  $('#main').scrollTop=0;
+}
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+/* ---------- today: the day dial ---------- */
+(function dial(){
+  const C=215,R=160,LANE=19;
+  const ang=h=>h/24*360-90, rad=d=>d*Math.PI/180;
+  const pt=(r,d)=>[+(C+r*Math.cos(rad(d))).toFixed(2),+(C+r*Math.sin(rad(d))).toFixed(2)];
+  const arc=(r,a0,a1)=>{const s=pt(r,a0),e=pt(r,a1);return `M ${s} A ${r} ${r} 0 ${a1-a0>180?1:0} 1 ${e}`};
+  let h=`<defs><radialGradient id="cg"><stop offset="0" stop-color="rgb(139 108 255 / .22)"/><stop offset=".7" stop-color="rgb(53 224 255 / .05)"/><stop offset="1" stop-color="rgb(0 0 0 / 0)"/></radialGradient>
+  <radialGradient id="bt"><stop offset=".55" stop-color="#2f8dff" stop-opacity="0"/><stop offset=".8" stop-color="#35e0ff" stop-opacity=".35"/><stop offset="1" stop-color="#2f8dff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="sw" x1="0" x2="1"><stop offset="0" stop-color="#35e0ff" stop-opacity="0"/><stop offset="1" stop-color="#35e0ff" stop-opacity=".2"/></linearGradient>
+  <filter id="gl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <circle cx="${C}" cy="${C}" r="${R+30}" fill="url(#cg)"/>
+  <g class="sweep"><path d="M ${C} ${C} L ${pt(R+20,-90)} A ${R+20} ${R+20} 0 0 0 ${pt(R+20,-150)} Z" fill="url(#sw)"/></g>
+  <circle class="beat" cx="${C}" cy="${C}" r="100" fill="url(#bt)"/>`;
+  [R+24,R,R-LANE*2,96].forEach((r,i)=>h+=`<circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${i?'rgb(53 224 255 / .16)':'rgb(255 59 74 / .6)'}" ${i?'':'stroke-dasharray="1 5"'}/>`);
+  h+=`<path d="${arc(R+24,ang(0),ang(NOW))}" fill="none" stroke="#35e0ff" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round" filter="url(#gl)"/>`;
+  for(let i=0;i<24;i++){const a=ang(i),m=i%6===0;const p0=pt(R+(m?30:33),a),p1=pt(R+38,a);
+    h+=`<line x1="${p0[0]}" y1="${p0[1]}" x2="${p1[0]}" y2="${p1[1]}" stroke="${m?'rgb(255 59 74 / .9)':i<=NOW?'rgb(53 224 255 / .75)':'rgb(53 224 255 / .28)'}" stroke-width="${m?1.6:1}" stroke-linecap="round"/>`}
+  [[0,'12a'],[6,'6a'],[12,'12p'],[18,'6p']].forEach(([i,l])=>{const p=pt(R+54,ang(i));h+=`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="600" letter-spacing="1.5" fill="rgb(143 210 255 / .7)">${l}</text>`});
+  h+=`<g transform="translate(${C-84} ${C-84}) scale(${168/120})" id="dr"></g><g class="arcs">`;
+  CLASSES.forEach((k,i)=>{const live=NOW>=k.a&&NOW<k.b,past=NOW>=k.b,col=hsl(COURSES[k.c].h,90,live?72:64);
+    h+=`<g data-i="${i}"><path d="${arc(R,ang(k.a),ang(k.b))}" stroke="transparent" stroke-width="28" fill="none"/><path class="cl" d="${arc(R,ang(k.a),ang(k.b))}" fill="none" stroke="${col}" stroke-width="${live?16:13}" stroke-linecap="round" opacity="${past?.4:1}"><title>${COURSES[k.c].n}, ${fmt(k.a)}–${fmt(k.b)}</title></path></g>`});
+  h+=`</g>`;
+  const hd=pt(R+24,ang(NOW)),inn=pt(94,ang(NOW)),ts=ang(NOW-1.4);
+  h+=`<path d="${arc(R,ts,ang(NOW))}" fill="none" stroke="#8b6cff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+  <line x1="${inn[0]}" y1="${inn[1]}" x2="${hd[0]}" y2="${hd[1]}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+  <circle cx="${hd[0]}" cy="${hd[1]}" r="9" fill="rgb(255 255 255 / .18)"><animate attributeName="r" values="7;13;7" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="${hd[0]}" cy="${hd[1]}" r="4.6" fill="#fff" filter="url(#gl)"/>`;
+  $('#dial').innerHTML=h;
+  reactor($('#dr'),'#ff3b4a');
+  $$('#dial .arcs g').forEach(g=>{
+    g.addEventListener('pointerenter',()=>{const k=CLASSES[g.dataset.i];$('#dialcap').textContent=`${k.t} · ${fmt(k.a)}–${fmt(k.b)}`;$$('#dial .cl').forEach(p=>p.style.opacity=p.parentNode===g?1:.25)});
+    g.addEventListener('pointerleave',()=>{$('#dialcap').textContent='Next: Economics at 2:00 pm · in 40m';$$('#dial .cl').forEach((p,i)=>p.style.opacity=NOW>=CLASSES[i].b?.4:1)});
+  });
+  function fmt(x){const H=Math.floor(x),m=Math.round((x-H)*60);const ap=H>=12?'pm':'am';return `${(H%12)||12}:${String(m).padStart(2,'0')} ${ap}`}
+})();
+
+/* ---------- pre-reads ---------- */
+(function(){
+  const days=[...new Set(PREREADS.map(p=>p.day))];
+  $('#prlist').innerHTML=days.map(d=>`<section class="day"><h2><span${d==='Today'?' style="color:var(--cyan)"':''}>${d}</span></h2>${PREREADS.filter(p=>p.day===d).map((p,i)=>{const k=COURSES[p.c];return `<article class="card pr" style="--c:${hsl(k.h,90,62)}" data-i="${PREREADS.indexOf(p)}">
+    <div class="row"><span class="eyebrow">${k.n}</span><span class="chip amber">class ${p.cls}</span><span class="chip">${p.words.toLocaleString('en-IN')} words · ${p.min} min</span></div>
+    <h3>${p.title}</h3><p class="g">${p.gist}</p>
+    <div class="row" style="margin-top:10px"><button class="btn" data-open type="button">Open the briefing</button></div>
+    <div class="brief"><div class="box cy"><div class="eyebrow" style="color:var(--cyan)">Why it matters in class</div>${p.why}</div>
+    <div class="ideas">${p.ideas.map((x,j)=>`<div class="idea"><i>${j+1}</i><div><b>${x[0]}</b><div style="color:var(--muted);margin-top:2px">${x[1]}</div></div></div>`).join('')}</div></div></article>`}).join('')}</section>`).join('');
+  $$('#prlist [data-open]').forEach(b=>b.addEventListener('click',()=>{const a=b.closest('.pr');a.classList.toggle('open');b.textContent=a.classList.contains('open')?'Close the briefing':'Open the briefing'}));
+})();
+
+/* ---------- study guides ---------- */
+(function(){
+  $('#courses').innerHTML=Object.entries(COURSES).map(([k,c])=>{const g=GUIDES[k];return `<button class="card course" data-k="${k}" style="--c:${hsl(c.h,90,62)}" type="button"><span class="eyebrow">Guide</span><h3>${c.n}</h3><div class="m">${g.notes} class notes · ${g.docs} documents · ${g.topics.length} topics</div></button>`}).join('');
+  function open(k){
+    const c=COURSES[k],g=GUIDES[k];
+    $('#guide').innerHTML=`<div class="row" style="justify-content:space-between"><div><div class="eyebrow">${c.n} study guide</div><h2 style="font-family:var(--display);font-weight:400;font-size:2.2rem;margin-top:4px">What to know, in one page</h2></div><span class="chip lime">Updated tonight from 2 new notes</span></div>
+    <div class="eyebrow" style="margin-top:20px">How well you know each topic</div><div class="bars">${g.topics.map(t=>`<div class="bar"><span>${t[0]}</span><div class="t"><i data-w="${t[1]}"></i></div><b>${t[1]}%</b></div>`).join('')}</div>
+    <div class="eyebrow" style="margin-top:22px">The flow</div><div class="flow">${g.flow.map((f,i)=>`<div><b>${i+1}. ${f[0]}</b>${f[1]}</div>`).join('')}</div>
+    <div class="eyebrow" style="margin-top:22px">Facts to remember</div><div class="facts">${g.facts.map(f=>`<div>${f}</div>`).join('')}</div>
+    <div class="box vi" style="margin-top:22px"><div class="eyebrow" style="color:var(--violet)">The 10 year brief</div>${g.brief}</div>
+    <div class="row" style="margin-top:18px"><span class="chip">Sources</span><span class="chip cyan">${g.notes} class notes</span><span class="chip">${g.docs} slides and PDFs</span><span class="chip">pre-reads</span></div>`;
+    $('#guide').classList.add('on');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>$$('#guide .t i').forEach(i=>i.style.width=i.dataset.w+'%')));
+    $$('#courses .course').forEach(b=>b.style.outline=b.dataset.k===k?'2px solid var(--cyan)':'none');
+    $('#guide').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  $$('#courses .course').forEach(b=>b.addEventListener('click',()=>open(b.dataset.k)));
+  window.openGuide=open;
+  open('sql'); $('#main').scrollTop=0;
+})();
+
+/* ---------- drill ---------- */
+let di=0,knew=0;
+function drill(){
+  const el=$('#drill');
+  if(di>=CARDS.length){el.innerHTML=`<div class="card done"><div class="big">Sharp work.</div><p class="lead" style="margin:10px auto 18px">${knew} of ${CARDS.length} remembered. Missed cards come back in ten minutes, the rest at growing gaps.</p><button class="btn pri" id="again" type="button">Start again</button></div>`;$('#again').onclick=()=>{di=0;knew=0;drill()};return}
+  const [q,a]=CARDS[di];
+  el.innerHTML=`<div class="deck-top"><span>Card ${di+1} of ${CARDS.length}</span><div class="prog"><i style="width:${di/CARDS.length*100}%"></i></div><span>${knew} remembered</span></div>
+  <div class="flip" id="flip" tabindex="0" role="button" aria-label="Show the answer"><div class="flip-in"><div class="face f"><span class="eyebrow" style="color:var(--cyan)">Question</span><div class="q">${q}</div><span class="chip cyan" style="align-self:flex-start">Tap the card to see the answer</span></div><div class="face b"><span class="eyebrow" style="color:var(--lime)">Answer</span><div class="a">${a}</div></div></div></div>
+  <p class="ask" id="ask" style="visibility:hidden">How well did you remember it? Jarvis shows it again sooner or later to match.</p>
+  <div class="grades off" id="grades">${GRADES.map((g,i)=>`<button type="button" data-g="${i}" style="--h:${hsl(g[2],90,70)}">${g[0]}<span>${g[1]}</span></button>`).join('')}</div>`;
+  const flip=$('#flip');
+  const turn=()=>{flip.classList.add('on');$('#grades').classList.remove('off');$('#ask').style.visibility='visible'};
+  flip.onclick=turn;flip.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();turn()}};
+  $$('#grades button').forEach(b=>b.onclick=()=>{if(+b.dataset.g>=2)knew++;di++;drill()});
+}
+drill();
+
+/* ---------- diary ---------- */
+function renderDiary(){
+  $('#pages').innerHTML=DIARY.map(p=>`<section class="page"><h2>${p.d}<small>${p.s}</small></h2>${p.items.map(i=>`<div class="entry"><span class="tick"></span><span class="t">${i.t||'note'}</span><span class="x">${i.x}<small>${i.c?COURSES[i.c].n:'Others'}${i.t?' · notification on time, synced to Google Calendar':''}</small></span>${i.c?`<span class="dot" style="background:${hsl(COURSES[i.c].h,90,62)}"></span>`:''}</div>`).join('')}</section>`).join('');
+}
+renderDiary();
+function addReminder(text){
+  const parts=text.split(/\band\b|;|\.\s/i).map(s=>s.trim()).filter(Boolean);
+  parts.forEach(p=>{
+    const low=p.toLowerCase();
+    let c=null;for(const [k,v] of Object.entries(COURSES)) if(low.includes(v.n.toLowerCase())) c=k;
+    const tm=/(\d{1,2})(?::(\d\d))?\s*(am|pm)/.exec(low);
+    const day=/tomorrow/.test(low)?1:/friday/.test(low)?2:0;
+    const time=tm?`${tm[1]}:${tm[2]||'00'} ${tm[3]}`:'';
+    const title=p.replace(/^(remind me to|remember to|note to self)\s*/i,'').replace(/\b(today|tomorrow|friday)\b.*$/i,'').replace(/\s+\d{1,2}(:\d\d)?\s*(am|pm).*$/i,'').trim()||p;
+    const label=['Today','Tomorrow','Friday'][day],sub=['Wednesday 4 November','Thursday 5 November','Friday 6 November'][day];
+    let pg=DIARY.find(x=>x.d===label);if(!pg){pg={d:label,s:sub,items:[]};DIARY.splice(day===2?2:1,0,pg)}
+    pg.items.push({t:time||'all day',x:title.charAt(0).toUpperCase()+title.slice(1),c});
+  });
+  renderDiary();
+}
+$('#dform').addEventListener('submit',e=>{e.preventDefault();const v=$('#dtext').value.trim();if(!v)return;addReminder(v);$('#dtext').value=''});
+
+/* ---------- Jarvis chat (scripted, no model) ---------- */
+const ANS=[
+  [/today|schedule|class|next/i,'Two classes done, two to go: Economics at 2:00 pm and AI at 4:30 pm. SQL assignment 3 is due tonight at 11:59, so I would do that after AI.\n\nShall I put a reminder at 8 pm?'],
+  [/due|deadline|assignment|submit/i,'Three things are open:\n• SQL assignment 3 — tonight, 11:59 pm (18% of the grade)\n• Growth funnel teardown — Friday, 6 pm\n• AI eval table — next Tuesday\n\nStart with SQL: it is the only one due today.'],
+  [/read|pre-?read|economics/i,'Economics at 2:00 pm has one pre-read: “Trade, tariffs and who really pays”, 12 minutes.\n\nThe gist: tariffs act as a tax and the home buyer carries most of it. Tomorrow\'s case asks whether India should protect phone assembly, so know the cost-per-unit comparison.'],
+  [/quiz|drill|flash|test me/i,'Right away. Question one, from Economics: what does a tariff do to the price a local buyer pays?\n\nSay your answer and I will mark it. Fourteen cards are also due in the Drill.'],
+  [/remind|note/i,'I have taken the liberty of adding that to your diary under SQL, with a notification at the time you gave. Anything else?'],
+  [/attend|75|miss/i,'You are at 82% overall. Growth is the one to watch at 74%: you can miss none of the next two classes and stay above 75%.'],
+  [/free|gap|time/i,'Your free gaps today: 1:00–2:00 pm (lunch, then the Economics pre-read) and 6:00–8:30 pm. The evening is the best slot for the SQL assignment.'],
+  [/hello|hi\b|hey/i,'Good afternoon, Alex. Economics is next, in forty minutes. How can I help?']
+];
+const SUGG=['What is on today?','What is due?','Summarise my next pre-read','Quiz me'];
+let busy=false;
+function addMsg(t,who){const d=document.createElement('div');d.className='m '+who;d.textContent=t;$('#msgs').appendChild(d);stick();return d}
+function stick(){const m=$('#msgs');m.scrollTop=m.scrollHeight}
+async function ask(q){
+  if(busy||!q.trim())return;busy=true;
+  addMsg(q,'u');$('#sugg').style.display='none';
+  $('#cst').textContent='Thinking…';$('#field').classList.add('live');
+  const ans=(ANS.find(a=>a[0].test(q))||[0,'I only know sample data in this demo, so try: “What is on today?”, “What is due?”, “Summarise my next pre-read” or “Quiz me”. The real Jarvis reads your actual schedule, documents and notes.'])[1];
+  await new Promise(r=>setTimeout(r,550));
+  const d=addMsg('','j');
+  for(let i=0;i<ans.length;i+=2){d.textContent=ans.slice(0,i+2);stick();await new Promise(r=>setTimeout(r,14))}
+  d.textContent=ans;$('#cst').textContent='At your service';$('#field').classList.remove('live');busy=false;
+}
+function openChat(){$('#chat').classList.add('on');$('#fab').style.display='none';if(!$('#msgs').children.length){addMsg('Good afternoon, Alex. Economics starts in forty minutes and its pre-read is ready. What would you like to know?','j');$('#sugg').innerHTML=SUGG.map(s=>`<button type="button">${s}</button>`).join('');$$('#sugg button').forEach(b=>b.onclick=()=>ask(b.textContent))}}
+function closeChat(){$('#chat').classList.remove('on');$('#fab').style.display='grid'}
+$('#fab').onclick=()=>{openChat();$('#cinput').focus()};$('#cx').onclick=closeChat;
+$('#cform').addEventListener('submit',e=>{e.preventDefault();const v=$('#cinput').value;$('#cinput').value='';ask(v)});
+
+/* ---------- the tour ---------- */
+const TOUR=[
+  {v:'today',t:'Your whole day as one dial',s:'Each arc is a class in its course colour. The hand sweeps to now, and the caption counts down to the next class.',ms:7000},
+  {v:'prereads',t:'Pre-reads, summarised before class',s:'Grouped by day with a two-line gist. Open a briefing for the ideas and why it matters in class.',ms:7000,run:()=>{const b=$('#prlist [data-open]');if(b&&!b.closest('.pr').classList.contains('open'))b.click()}},
+  {v:'study',t:'A study guide for every subject',s:'Built from your notes, your professors\' files and the pre-reads, with topics, a flow, facts and a 10 year brief.',ms:7500,run:()=>window.openGuide('growth')},
+  {v:'drill',t:'The Drill, in plain words',s:'Flip the card, then say how well you remembered. Each button tells you when it will come back.',ms:7500,run:()=>{di=0;knew=0;drill();setTimeout(()=>{const f=$('#flip');f&&f.click()},2200)}},
+  {v:'diary',t:'Diary and reminders by typing or voice',s:'One sentence becomes separate entries, each filed under its subject.',ms:8000,run:()=>{$('#dtext').value='';let s='remind me to revise window functions tomorrow 6pm and read the economics pre-read today 1:45pm',i=0;const iv=setInterval(()=>{$('#dtext').value=s.slice(0,++i);if(i>=s.length){clearInterval(iv);setTimeout(()=>{addReminder(s);$('#dtext').value=''},500)}},35);tour.timers.push(iv)}},
+  {v:'today',t:'And Jarvis answers anything',s:'The chat knows your schedule, deadlines, documents and notes. Here it is answering a question.',ms:9500,run:()=>{openChat();setTimeout(()=>ask('What is due?'),900)}}
+];
+const tour={on:false,i:0,paused:false,timers:[],start:0,left:0,raf:0};
+function tourShow(i){
+  tour.timers.forEach(t=>{clearTimeout(t);clearInterval(t)});tour.timers=[];
+  tour.i=Math.max(0,Math.min(TOUR.length-1,i));const s=TOUR[tour.i];
+  if(location.hash.slice(1)!==s.v)location.hash=s.v;else show(s.v);
+  if(s.v!=='today'||tour.i<5)closeChat();
+  $('#tstep').textContent=`Step ${tour.i+1} of ${TOUR.length} · ${s.t}`;$('#tcap').textContent=s.s;
+  tour.left=s.ms;tour.start=performance.now();
+  setTimeout(()=>s.run&&s.run(),250);
+  cancelAnimationFrame(tour.raf);loop();
+}
+function loop(){
+  if(!tour.on)return;
+  if(!tour.paused){const el=performance.now()-tour.start,s=TOUR[tour.i];
+    $('#tbar').style.width=Math.min(100,el/tour.left*100)+'%';
+    if(el>=tour.left){if(tour.i>=TOUR.length-1){tourEnd();return}tourShow(tour.i+1);return}}
+  else tour.start=performance.now()-parseFloat($('#tbar').style.width||0)/100*tour.left;
+  tour.raf=requestAnimationFrame(loop);
+}
+function tourBegin(){tour.on=true;tour.paused=false;$('#tour').classList.add('on');$('#tpause').textContent='Pause';di=0;knew=0;drill();tourShow(0)}
+function tourEnd(){tour.on=false;cancelAnimationFrame(tour.raf);$('#tour').classList.remove('on');tour.timers.forEach(t=>{clearTimeout(t);clearInterval(t)})}
+$('#tourStart').onclick=tourBegin;$('#tstop').onclick=tourEnd;
+$('#tnext').onclick=()=>tourShow(tour.i+1);$('#tprev').onclick=()=>tourShow(tour.i-1);
+$('#tpause').onclick=()=>{tour.paused=!tour.paused;$('#tpause').textContent=tour.paused?'Resume':'Pause'};
+show(location.hash.slice(1));
+</script>
+</body>
+</html>
